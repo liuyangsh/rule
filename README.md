@@ -8,12 +8,12 @@
 
 | 客户端 | 配置文件 | 格式 |
 | --- | --- | --- |
-| **Quantumult X** | (./QuantumultX/QuantumultX.conf) | INI |
-| **Loon** | (./Loon/Loon.conf) | INI |
-| **Surge** | (./Surge/Surge.conf) | INI |
-| **Shadowrocket（小火箭）** |(./Shadowrocket/Shadowrocket.conf) | INI |
-| **Egern** | (./Egern/Egern.yaml) | YAML |
-| **Stash** |(./Stash/Stash.yaml) | YAML |
+| **Quantumult X** | QuantumultX.conf| INI |
+| **Loon** | Loon.conf| INI |
+| **Surge** | Surge.conf| INI |
+| **Shadowrocket（小火箭）** |Shadowrocket.conf | INI |
+| **Egern** | Egern.yaml| YAML |
+| **Stash** |Stash.yaml | YAML |
 
 ---
 
