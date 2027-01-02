@@ -1,0 +1,368 @@
+# ==============================================================================
+# Egern 通用分流与去广告配置（公开共享版）
+# 使用前只需将 policy_groups 中 Subscription 的 urls 替换为你的机场订阅即可
+# 特性：
+# - 保留主流策略组：AI故转 / 美国故转 / 美国自动 / 美国手动 / 国外最快 / YouTube / TikTok / Twitter
+# - YouTube 原生 block_quic: true 强制 HTTP/2 TCP
+# - 微信防断流 / 防图片发送红点优化
+# - 集成 AdvertisingLite 轻量去广告 & 扫描全能王（CamScanner）MitM 去广告脚本
+# ==============================================================================
+
+ipv6: false
+http_port: 3080
+socks_port: 3090
+allow_external_connections: false
+block_quic: false
+close_connections_on_policy_change: true
+
+proxy_latency_test_url: http://www.gstatic.com/generate_204
+
+bypass_tunnel_proxy:
+- 127.0.0.0/8
+- 10.0.0.0/8
+- 172.16.0.0/12
+- 192.168.0.0/16
+- 100.64.0.0/10
+- 169.254.0.0/16
+- 224.0.0.0/4
+- 255.255.255.255/32
+- localhost
+- "*.local"
+- e.crashlytics.com
+
+vif_excluded_routes:
+- 10.0.0.0/8
+- 100.64.0.0/10
+- 127.0.0.0/8
+- 169.254.0.0/16
+- 172.16.0.0/12
+- 192.168.0.0/16
+- 224.0.0.0/4
+- 255.255.255.255/32
+
+real_ip_domains:
+- "+.weixin.qq.com"
+- "+.wx.qq.com"
+- "+.qpic.cn"
+- "+.qlogo.cn"
+- "+.qq.com"
+- "+.apple.com"
+- "+.icloud.com"
+- "+.cmpassport.com"
+- "+.jegotrip.com.cn"
+- "+.icitymobile.mobi"
+- id6.me
+- "+.tailscale.com"
+- "+.tailscale.io"
+- "+.local"
+- localhost
+
+hijack_dns:
+- "*"
+
+dns:
+  bootstrap:
+  - system
+  upstreams:
+    cn_doh:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  forward:
+  - domain_suffix:
+      match: cn
+      value: cn_doh
+  - wildcard:
+      match: "*"
+      value: cn_doh
+
+default_subscription_group: Subscription
+default_proxy_group: 国外最快
+
+policy_groups:
+- fallback:
+    name: AI故转
+    policies:
+    - 美国自动
+    - 美国手动
+    - 国外最快
+    interval: 120
+    timeout: 5
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bot.png
+
+- fallback:
+    name: 美国故转
+    policies:
+    - 美国手动
+    - 美国自动
+    - DIRECT
+    interval: 120
+    timeout: 5
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png
+
+- select:
+    name: YouTube
+    policies:
+    - 美国自动
+    - 美国手动
+    - 国外最快
+    block_quic: true
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/YouTube.png
+
+- select:
+    name: TikTok
+    policies:
+    - 美国自动
+    - 美国手动
+    - 国外最快
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TikTok.png
+
+- select:
+    name: Twitter
+    policies:
+    - 美国自动
+    - 美国手动
+    - 国外最快
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Twitter.png
+
+- auto_test:
+    name: 美国自动
+    policies:
+    - Subscription
+    flatten: true
+    filter: "(?i)(美国|美|US|United States|Los Angeles|San Jose|Seattle|Dallas|Chicago|Silicon|Ashburn|Phoenix|Portland)"
+    interval: 300
+    tolerance: 20
+    timeout: 5
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Auto.png
+
+- select:
+    name: 美国手动
+    policies:
+    - Subscription
+    flatten: true
+    filter: "(?i)(美国|美|US|United States|Los Angeles|San Jose|Seattle|Dallas|Chicago|Silicon|Ashburn|Phoenix|Portland)"
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Static.png
+
+- auto_test:
+    name: 国外最快
+    policies:
+    - Subscription
+    flatten: true
+    filter: "^(?!.*(?i)(剩余|到期|过期|流量|官网|重置|套餐)).*"
+    interval: 300
+    tolerance: 20
+    timeout: 5
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png
+
+- external:
+    name: Subscription
+    type: fallback
+    urls:
+    # 请替换为你的机场订阅链接
+    - https://your-subscription-url.example.com/sub
+    filter: ".*"
+    interval: 300
+    timeout: 5
+    update_interval: 86400
+    hidden: true
+
+rules:
+# 局域网与 Tailscale
+- ip_cidr:
+    match: 192.168.0.0/16
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr:
+    match: 10.0.0.0/8
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr:
+    match: 127.0.0.0/8
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr:
+    match: 172.16.0.0/12
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr:
+    match: 100.64.0.0/10
+    policy: DIRECT
+    no_resolve: true
+- domain_suffix:
+    match: ts.net
+    policy: DIRECT
+- domain_suffix:
+    match: tailscale.com
+    policy: 美国故转
+- domain_suffix:
+    match: tailscale.io
+    policy: 美国故转
+
+# 微信防断流 / 防图片发送红点
+- domain_suffix:
+    match: weixin.qq.com
+    policy: DIRECT
+- domain_suffix:
+    match: wx.qq.com
+    policy: DIRECT
+- domain_suffix:
+    match: qpic.cn
+    policy: DIRECT
+- domain_suffix:
+    match: qlogo.cn
+    policy: DIRECT
+- ip_cidr:
+    match: 203.205.128.0/17
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr:
+    match: 129.226.0.0/16
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr:
+    match: 43.132.0.0/14
+    policy: DIRECT
+    no_resolve: true
+- ip_cidr:
+    match: 101.32.0.0/16
+    policy: DIRECT
+    no_resolve: true
+
+# 轻量去广告
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/AdvertisingLite.yaml
+    policy: REJECT
+    update_interval: 86400
+
+# 国内主流应用直连
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Tencent.yaml
+    policy: DIRECT
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/XiaoHongShu.yaml
+    policy: DIRECT
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/DouYin.yaml
+    policy: DIRECT
+    update_interval: 86400
+
+# AI & Google Voice -> AI故转
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/OpenAI.yaml
+    policy: AI故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Anthropic.yaml
+    policy: AI故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Gemini.yaml
+    policy: AI故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Copilot.yaml
+    policy: AI故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/GoogleVoice.yaml
+    policy: AI故转
+    update_interval: 86400
+
+# Apple Intelligence / Apple News -> 美国故转；Apple & Microsoft -> DIRECT
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/AppleIntelligence.yaml
+    policy: 美国故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/AppleNews.yaml
+    policy: 美国故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Apple.yaml
+    policy: DIRECT
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Microsoft.yaml
+    policy: DIRECT
+    update_interval: 86400
+
+# 海外服务分流
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/YouTube.yaml
+    policy: YouTube
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Google.yaml
+    policy: 美国故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Twitter.yaml
+    policy: Twitter
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/TikTok.yaml
+    policy: TikTok
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Facebook.yaml
+    policy: 美国故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Instagram.yaml
+    policy: 美国故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Whatsapp.yaml
+    policy: 美国故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Threads.yaml
+    policy: 美国故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Reddit.yaml
+    policy: 美国故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/GitHub.yaml
+    policy: 美国故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Spotify.yaml
+    policy: 美国故转
+    update_interval: 86400
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/Telegram.yaml
+    policy: 美国故转
+    update_interval: 86400
+
+# 国内兜底
+- rule_set:
+    match: https://cdn.jsdelivr.net/gh/Valiumlove/Commonclientproxyrules@main/rules/Egern/China.yaml
+    policy: DIRECT
+    update_interval: 86400
+- geoip:
+    match: CN
+    policy: DIRECT
+    no_resolve: true
+- default:
+    policy: 国外最快
+
+scriptings:
+- http_response:
+    name: CamScanner_8
+    match: "^https:\\/\\/.*\\.(intsig\\.net|camscanner\\.com)"
+    script_url: https://raw.githubusercontent.com/chxm1023/Rewrite/main/CamScanner.js
+    update_interval: 86400
+    timeout: 60
+    body_required: true
+
+mitm:
+  ca_p12: ""
+  ca_passphrase: ""
+  hostnames:
+    includes:
+    - "*.camscanner.com"
+    - "*.intsig.net"
